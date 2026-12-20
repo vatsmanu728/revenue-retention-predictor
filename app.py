@@ -193,7 +193,10 @@ def likely_organiser(G: nx.Graph, groups: dict[str, str]):
     return max(core, key=lambda n: (len(list(G.neighbors(n))), G.degree(n, weight="weight"), n))
 
 
-def build_network_figure(G: nx.Graph, groups: dict[str, str], profiles: pd.DataFrame, compact: bool = False) -> go.Figure:
+def build_network_figure(
+    G: nx.Graph, groups: dict[str, str], profiles: pd.DataFrame, compact: bool = False,
+    callout: tuple[str, str] | None = None,
+) -> go.Figure:
     fig = go.Figure()
     if G.number_of_nodes() == 0:
         fig.add_annotation(text="No bookings in this window", showarrow=False)
@@ -280,6 +283,18 @@ def build_network_figure(G: nx.Graph, groups: dict[str, str], profiles: pd.DataF
             )
         )
 
+    if callout and not compact:
+        zone, text = callout
+        if zone == "core":  # point at the inner circle from the top-left corner
+            tx, ty, ax, ay = -1.56, 1.56, -4.3, 5.5
+        else:  # point at the stranded ring from the top-right corner
+            tx, ty, ax, ay = 4.1, 4.1, 3.9, 5.6
+        fig.add_annotation(
+            x=tx, y=ty, ax=ax, ay=ay, axref="x", ayref="y", text=f"<b>{text}</b>", showarrow=True,
+            arrowhead=2, arrowwidth=2, arrowcolor=QUIET_COLOUR, font=dict(size=12, color=QUIET_COLOUR),
+            bgcolor="rgba(255,255,255,0.92)", bordercolor=QUIET_COLOUR, borderwidth=1, borderpad=4,
+        )
+
     fig.update_layout(
         height=330 if compact else 540, margin=dict(l=0, r=0, t=0, b=0), plot_bgcolor="rgba(0,0,0,0)",
         xaxis=dict(visible=False, range=[-6.0, 6.0]),
@@ -344,7 +359,7 @@ def _verdict(row, counts, quiet_core, n_new):
     )
 
 
-@st.dialog("Club Member Co-Attendance Network", width="large")
+@st.dialog("Club Member Network (who shows up with whom)", width="large")
 def show_network_dialog(club_id: str, days: int):
     scored, _ = get_scored(days)
     _, graphs = get_graph_features(days)
@@ -358,8 +373,14 @@ def show_network_dialog(club_id: str, days: int):
 
     st.markdown(f"### {row.club_name}")
     st.caption(f"{row.hub} · {row.category} · ₹{int(row.price_inr)}/session · {row.primary_risk_badge}")
+    st.markdown("*Closer to the centre = more tied into the friend group. Hollow red = stopped showing up.*")
     level, text = _verdict(row, counts, quiet_core, n_new)
     getattr(st, level)(text)
+    callout = None
+    if row.primary_risk_badge == BADGE_DEFECT and quiet_core:
+        callout = ("core", f"{quiet_core} of {max(counts['core'], 1)} stopped coming")
+    elif row.primary_risk_badge == BADGE_NEWCOMER and counts["isolated"]:
+        callout = ("isolated", f"{counts['isolated']} newcomers stuck out here")
 
     ref = pick_reference(scored, row)
     ref_label = "an at-risk" if row.primary_risk_badge == BADGE_HEALTHY else "a healthy"
@@ -367,12 +388,10 @@ def show_network_dialog(club_id: str, days: int):
 
     with tab_this:
         st.markdown("  ·  ".join(f"{ZONE_CHIP[z[0]]} **{z[1]}** {counts[z[0]]}" for z in ZONES))
-        st.plotly_chart(build_network_figure(G, groups, profiles), width="stretch")
+        st.plotly_chart(build_network_figure(G, groups, profiles, callout=callout), width="stretch")
         st.caption(
-            "Read it **outside → in**: stranded newcomer → found a friend → regular → inner circle. In a healthy club people "
-            "keep moving inward. Warning signs: newcomers stuck on the outer ring, and inner-circle members turning hollow. "
-            "Each circle is a person (hover for their profile) · **filled** = booked in the last 14 days · "
-            "**hollow red** = gone quiet · ⭐ = most connected member (likely organiser) · grey line = a newcomer's strongest bond."
+            "Each circle is a person (hover for details) · **filled** = booked in the last 14 days · "
+            "**hollow red** = stopped showing up · ⭐ = most connected member (likely organiser)"
         )
 
     with tab_cmp:
