@@ -3,10 +3,11 @@
 This is an early-warning software system that spots when groups of customers are about to stop using a product and automatically tries to win them back before they leave.
 
 Here is how it works step by step:
-• Tracks Lost Money: It keeps an eye on two major financial risks: the yearly sales a company might lose (Annual GMV at risk) and the marketing money wasted on bringing in customers who quickly leave (wasted CAC).
-• Maps User Behavior: Instead of looking at customers one by one, it maps out connections between users and their app/website visits (using a "Bipartite Co-Interaction Graph").
-• Spots Group Drop-offs: By looking at that map, it notices when a whole cluster of similar users starts logging in less or behaving differently at the exact same time (synchronized group churn)—for example, if a software bug or a competitor's promo is driving away an entire group of users at once.
-• Triggers Automatic Saves: As soon as it detects this pattern, it alerts the business and automatically sends out retention perks (like targeted discounts, helpful emails, or special offers) to keep those customers from leaving.
+
+* **Tracks Lost Money:** It keeps an eye on two major financial risks: the yearly sales a company might lose (Annual GMV at risk) and the marketing money wasted on bringing in customers who quickly leave (wasted CAC).
+* **Maps User Behavior:** Instead of looking at customers one by one, it maps out connections between users and their app/website visits (using a "Bipartite Co-Interaction Graph").
+* **Spots Group Drop-offs:** By looking at that map, it notices when a whole cluster of similar users starts logging in less or behaving differently at the exact same time (synchronized group churn)—for example, if a software bug or a competitor's promo is driving away an entire group of users at once.
+* **Triggers Automatic Saves:** As soon as it detects this pattern, it alerts the business and automatically sends out retention perks (like targeted discounts, helpful emails, or special offers) to keep those customers from leaving.
 
 Demo link : revenue-retention-predictor.streamlit.app
 
